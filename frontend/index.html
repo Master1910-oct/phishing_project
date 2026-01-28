@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Phishing Detection</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .container {
+      background: white;
+      padding: 20px;
+      width: 400px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    textarea, input, button {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      font-size: 14px;
+    }
+
+    textarea {
+      resize: none;
+      height: 80px;
+    }
+
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:disabled {
+      background: #999;
+      cursor: not-allowed;
+    }
+
+    button:hover:not(:disabled) {
+      background: #0056b3;
+    }
+
+    #result {
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    .safe {
+      color: green;
+    }
+
+    .phishing {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Phishing Detection</h2>
+
+  <form id="scanForm">
+    <textarea id="msg" placeholder="Enter message" required></textarea>
+    <input id="url" type="url" placeholder="Enter URL (optional)">
+    <button id="scanBtn" type="submit">Scan</button>
+  </form>
+
+  <div id="result"></div>
+</div>
+
+<script>
+  const form = document.getElementById("scanForm");
+  const msg = document.getElementById("msg");
+  const urlInput = document.getElementById("url");
+  const result = document.getElementById("result");
+  const scanBtn = document.getElementById("scanBtn");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    scanBtn.disabled = true;
+    result.textContent = "🔍 Scanning...";
+
+    try {
+      const response = await fetch("http://127.0.0.1:8000/analyze", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: msg.value.trim(),
+          url: urlInput.value.trim() || ""
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Backend error");
+      }
+
+      const data = await response.json();
+
+      const predictionClass =
+        data.final_prediction.toLowerCase() === "phishing"
+          ? "phishing"
+          : "safe";
+
+      result.innerHTML = `
+        Text Risk: ${(data.text_probability * 100).toFixed(2)}%<br>
+        URL Risk: ${(data.url_score * 100).toFixed(2)}%<br>
+        <strong class="${predictionClass}">
+          Prediction: ${data.final_prediction}
+        </strong>
+      `;
+    } catch (error) {
+      result.textContent = "❌ Unable to connect to backend";
+      console.error(error);
+    } finally {
+      scanBtn.disabled = false;
+    }
+  });
+</script>
+
+</body>
+</html>
